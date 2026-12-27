@@ -664,7 +664,7 @@ function Explore({ user }) {
   };
 
   return (
-    <main className="feed-layout">
+    <main className="feed-layout single-column-page">
       <section className="feed-main">
         <div className="feed-heading">
           <div>
@@ -743,7 +743,7 @@ function Community({ user }) {
   );
 
   return (
-    <main className="feed-layout">
+    <main className="feed-layout single-column-page">
       <section className="feed-main">
         <div className="feed-heading">
           <div>
@@ -811,43 +811,51 @@ function PostCard({ post, currentUser, onUpdate }) {
   });
 
   async function toggleLike() {
-    if (busy) return;
+  if (busy) return;
 
-    setBusy(true);
-    setError("");
-    try {
-      const { data } = await api.post(`/posts/${post._id}/like`);
-      onUpdate(data.post || data);
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
+  setBusy(true);
+  setError("");
+
+  try {
+    const { data } = await api.post(`/posts/${post._id}/like`);
+
+    onUpdate({
+      ...post,
+      likes: data.likes || [],
+    });
+  } catch (err) {
+    setError(getErrorMessage(err));
+  } finally {
+    setBusy(false);
   }
+}
 
   async function addComment(e) {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (!comment.trim() || busy) return;
+  if (!comment.trim() || busy) return;
 
-    setBusy(true);
-    setError("");
+  setBusy(true);
+  setError("");
 
-    try {
-      const { data } = await api.post(
-        `/posts/${post._id}/comments`,
-        { text: comment.trim() }
-      );
+  try {
+    const { data } = await api.post(
+      `/posts/${post._id}/comments`,
+      { text: comment.trim() }
+    );
 
-      onUpdate(data.post || data);
-      setComment("");
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
+    onUpdate({
+      ...post,
+      comments: [...comments, data.comment],
+    });
+
+    setComment("");
+  } catch (err) {
+    setError(getErrorMessage(err));
+  } finally {
+    setBusy(false);
   }
-
+}
   return (
    <article className="post-card card">
       <div className="post-header">
@@ -863,12 +871,18 @@ function PostCard({ post, currentUser, onUpdate }) {
       </div>
 
       <div className="post-content">
-        <p>{post.content}</p>
+  {(post.text || post.content) && (
+    <p>{post.text || post.content}</p>
+  )}
 
-        {post.image && (
-          <img className="post-image" src={post.image} alt="Post" />
-        )}
-      </div>
+  {(post.imageUrl || post.image) && (
+    <img
+      className="post-image"
+      src={post.imageUrl || post.image}
+      alt="Post"
+    />
+  )}
+</div>
 
       <div className="post-stats">
         <span>{likes.length} likes</span>
@@ -970,7 +984,7 @@ function CreatePostModal({ onClose, onCreated }) {
 
     try {
       const formData = new FormData();
-      formData.append("content", content);
+      formData.append("text", content);
 
       if (image) {
         formData.append("image", image);
